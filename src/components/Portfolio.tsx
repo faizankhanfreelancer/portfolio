@@ -10,6 +10,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { sendContactMessage } from "@/lib/contact.functions";
 
 /* ---------- Typing effect ---------- */
 function Typewriter({ words }: { words: string[] }) {
@@ -78,10 +79,14 @@ function Nav() {
     >
       <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
         <a href="#top" className="flex items-center gap-2 font-display font-bold text-lg">
-          <span className="w-8 h-8 rounded-lg gradient-primary grid place-items-center glow">
-            <Sparkles className="w-4 h-4 text-white" />
+          <span className="w-8 h-8 rounded-lg overflow-hidden border border-white/10 shadow-lg ring-1 ring-white/10 glow">
+            <img
+              src="/profile.png"
+              alt="Profile"
+              className="w-full h-full object-cover"
+            />
           </span>
-          Faizan<span className="text-primary">.</span>
+          Faizan khan <span className="text-primary">.</span>
         </a>
         <nav className="hidden md:flex items-center gap-8 text-sm text-muted-foreground">
           {links.map((l) => (
@@ -183,6 +188,8 @@ function Hero() {
             </a>
             <a
               href="/resume.pdf"
+              target="_blank"
+              rel="noreferrer"
               className="inline-flex items-center gap-2 px-6 py-3 rounded-full glass text-foreground font-medium hover:border-primary/50 transition"
             >
               <Download className="w-4 h-4" /> Resume
@@ -693,11 +700,17 @@ function Education() {
 /* ---------- Certifications ---------- */
 function Certifications() {
   const certs = [
-    "Machine Learning Internship",
-    "Generative AI Certification",
-    "FastAPI Course",
-    "AI Agent Course",
-    "Developer Hub ML Certification",
+    { title: "Machine Learning Internship", year: "2024–2025" },
+    { title: "Generative AI Certification", year: "2024–2025" },
+    { title: "FastAPI Course", year: "2024–2025" },
+    { title: "AI Agent Course", year: "2024–2025" },
+    { title: "Developer Hub ML Certification", year: "2024–2025" },
+    { title: "IBM Machine Learning with Python", year: "2025–2026" },
+    { title: "Generative AI for All — Physics Wallah & Microsoft", year: "2025–2026" },
+    { title: "Machine Learning Fundamentals — NeuroFive Solutions", year: "2025–2026" },
+    { title: "Generative AI Internship — Decode Labs", year: "2025–2026" },
+    { title: "AI Agents & Automation — AlgoHub", year: "2025–2026" },
+    { title: "Top-Performing Intern — AlgoHub", year: "2025–2026" },
   ];
   return (
     <section className="relative py-28">
@@ -706,7 +719,7 @@ function Certifications() {
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
           {certs.map((c, i) => (
             <motion.div
-              key={c}
+              key={c.title}
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
@@ -717,8 +730,8 @@ function Certifications() {
                 <Award className="w-6 h-6 text-white" />
               </div>
               <div>
-                <div className="font-semibold">{c}</div>
-                <div className="text-xs text-muted-foreground mt-1">Verified · 2024–2025</div>
+                <div className="font-semibold">{c.title}</div>
+                <div className="text-xs text-muted-foreground mt-1">Verified · {c.year}</div>
               </div>
             </motion.div>
           ))}
@@ -766,6 +779,54 @@ function Achievements() {
 
 /* ---------- Contact ---------- */
 function Contact() {
+  const [form, setForm] = useState({ name: "", email: "", message: "" });
+  const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
+  const [feedback, setFeedback] = useState("");
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (status === "submitting") return;
+
+    const data = {
+      name: form.name.trim(),
+      email: form.email.trim(),
+      message: form.message.trim(),
+    };
+    const problem = !data.name
+      ? "Please enter your name."
+      : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)
+        ? "Please enter a valid email address."
+        : !data.message
+          ? "Please enter a message."
+          : data.message.length > 5000
+            ? "Your message is too long (5000 characters maximum)."
+            : "";
+    if (problem) {
+      setStatus("error");
+      setFeedback(problem);
+      return;
+    }
+
+    setStatus("submitting");
+    setFeedback("");
+    try {
+      const result = await sendContactMessage({ data });
+      if (result.ok) {
+        setStatus("success");
+        setFeedback("Message sent. Thanks for reaching out, I'll get back to you soon.");
+        setForm({ name: "", email: "", message: "" });
+      } else {
+        setStatus("error");
+        setFeedback(result.error);
+      }
+    } catch {
+      setStatus("error");
+      setFeedback(
+        "Your message couldn't be sent. Check your connection and try again, or email iamfaizankhanca@gmail.com directly.",
+      );
+    }
+  };
+
   return (
     <section id="contact" className="relative py-28">
       <div className="max-w-6xl mx-auto px-6">
@@ -798,7 +859,7 @@ function Contact() {
           </div>
 
           <form
-            onSubmit={(e) => { e.preventDefault(); window.location.href = `mailto:iamfaizankhanca@gmail.com`; }}
+            onSubmit={handleSubmit}
             className="glass-strong rounded-3xl p-8 card-glow space-y-4"
           >
             {[
@@ -809,6 +870,9 @@ function Contact() {
                 <label className="text-xs text-muted-foreground uppercase tracking-wider">{f.label}</label>
                 <input
                   required
+                  name={f.name}
+                  value={form[f.name as "name" | "email"]}
+                  onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}
                   type={f.type}
                   className="mt-1 w-full bg-input/50 border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition"
                 />
@@ -818,16 +882,28 @@ function Contact() {
               <label className="text-xs text-muted-foreground uppercase tracking-wider">Message</label>
               <textarea
                 required
+                name="message"
+                value={form.message}
+                onChange={(e) => setForm({ ...form, message: e.target.value })}
                 rows={5}
                 className="mt-1 w-full bg-input/50 border border-border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition resize-none"
               />
             </div>
             <button
               type="submit"
-              className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl gradient-primary text-white font-medium glow hover:opacity-90 transition"
+              disabled={status === "submitting"}
+              className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl gradient-primary text-white font-medium glow hover:opacity-90 transition disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              Send Message <Send className="w-4 h-4" />
+              {status === "submitting" ? "Sending…" : "Send Message"} <Send className="w-4 h-4" />
             </button>
+            {feedback && (
+              <p
+                role={status === "error" ? "alert" : "status"}
+                className={`text-sm ${status === "success" ? "text-primary" : "text-destructive"}`}
+              >
+                {feedback}
+              </p>
+            )}
           </form>
         </div>
       </div>
